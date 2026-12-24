@@ -229,6 +229,20 @@ canvas:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   // ---- state ------------------------------------------------------------------------------------
   var best = 0;
   try { best = parseInt(localStorage.getItem('cherry-catcher-best'), 10) || 0; } catch (e) { best = 0; }
+  // top 5 runs, saved in this browser. Older saves only have a best score, so that becomes the first entry.
+  var TOP_KEY = 'cherry-catcher-top', TOP_N = 5;
+  function loadTop() {
+    try {
+      var a = JSON.parse(localStorage.getItem(TOP_KEY));
+      if (Array.isArray(a)) {
+        return a.filter(function (e) { return e && typeof e.s === 'number' && isFinite(e.s) && e.s > 0; })
+          .map(function (e) { return { s: Math.floor(e.s), o: typeof e.o === 'string' ? e.o.slice(0, 10) : '' }; })
+          .sort(function (a, b) { return b.s - a.s; }).slice(0, TOP_N);
+      }
+    } catch (e) { /* missing or broken save: start fresh */ }
+    return best > 0 ? [{ s: best, o: '' }] : [];
+  }
+  var top = loadTop();
   var char = 'monkey';
   var state = 'title';        // title | play | pause | over
   var G_ = null;              // current run
@@ -257,6 +271,15 @@ canvas:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     if (G_.score > best) {
       best = G_.score; G_.newBest = true; setTimeout(SFX.best, 650);
       try { localStorage.setItem('cherry-catcher-best', String(best)); } catch (e) { /* storage may be unavailable */ }
+    }
+    if (G_.score > 0) {
+      var entry = { s: G_.score, o: G_.outfit };
+      top.push(entry);
+      top.sort(function (a, b) { return b.s - a.s; });
+      top = top.slice(0, TOP_N);
+      var place = top.indexOf(entry);
+      if (place !== -1) { G_.rank = place + 1; }
+      try { localStorage.setItem(TOP_KEY, JSON.stringify(top)); } catch (e) { /* storage may be unavailable */ }
     }
   }
 
@@ -398,8 +421,17 @@ canvas:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     var b = reduced ? 0 : Math.floor(Math.sin(t * 5) * 2);
     draw(kick(char, 'bow'), W / 2 - kick(char, 'bow').width * 2, 150 + b, 4);
     draw(sprite('cherry'), 24, 140 - b, 2); draw(sprite('bug'), 186, 150 + b, 2);
-    if (Math.floor(t * 2) % 2 === 0) { txt('PRESS ENTER OR TAP', W / 2, 232, 14, '#4A3040', 'center'); }
-    txt('best: ' + best, W / 2, 258, 12, '#4A3040', 'center');
+    if (Math.floor(t * 2) % 2 === 0) { txt('PRESS ENTER OR TAP', W / 2, top.length ? 220 : 232, 14, '#4A3040', 'center'); }
+    if (!top.length) { txt('best: ' + best, W / 2, 258, 12, '#4A3040', 'center'); }
+    else {
+      txt('TOP ' + TOP_N, W / 2, 238, 11, '#B03F7A', 'center');
+      top.forEach(function (e, n) {
+        var yy = 251 + n * 10;
+        txt((n + 1) + '. ' + (e.o || 'earlier').toUpperCase(), 66, yy, 9, '#4A3040');
+        txt(String(e.s), W - 66, yy, 9, '#4A3040', 'right');
+        ctx.fillStyle = '#D98BAF'; for (var d = 66; d < W - 66; d += 4) { ctx.fillRect(d, yy + 9, 2, 1); }
+      });
+    }
     txt('catch cherries, dodge bugs', W / 2, 322, 11, '#4A3040', 'center');
   }
   function receipt() {
@@ -424,6 +456,7 @@ canvas:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
       txt('PAID IN CHERRIES', 0, -8, 14, '#B03F7A', 'center');
       ctx.restore();
       if (r.newBest) { txt('NEW BEST!', W / 2, y + 224, 12, '#E04864', 'center'); }
+      else if (r.rank) { txt('#' + r.rank + ' IN YOUR TOP ' + TOP_N, W / 2, y + 224, 12, '#E04864', 'center'); }
       if (t - overAt > 0.6 && Math.floor(t * 2) % 2 === 0) { txt('ENTER OR TAP TO PLAY AGAIN', W / 2, y + h + 14, 11, '#FFF7F0', 'center', '#4A3040'); }
     }
   }
