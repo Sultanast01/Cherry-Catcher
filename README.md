@@ -6,6 +6,13 @@ A small retro pixel arcade game for the browser. Steer a monkey, bunny or cat to
 
 ![A pixel character catching falling cherries in Cherry Catcher](preview.png)
 
+## Features
+
+- Three sidekicks to pick from: monkey, bunny or cat
+- Outfits that unlock as your score climbs
+- Golden cherries and combos, with music that adds layers as your combo grows
+- A Top 5 board that saves your best runs in your browser, so you can try to beat yourself
+  
 ## How to play
 
 **On a phone:** tap to start, then drag to move. The game pauses by itself if you switch apps, so tap to carry on.
